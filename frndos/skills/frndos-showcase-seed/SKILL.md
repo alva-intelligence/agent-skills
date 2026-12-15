@@ -1,0 +1,119 @@
+---
+name: frndos-showcase-seed
+description: Stand up a client showcase on frndOS staging — workspace, brand, subscription, and dummy data on every pillar (Insight, Radar, Publish, Research) with competitors — by extending the seeders.
+---
+
+# frndOS showcase seed
+
+Build a client-ready demo on **staging**: a workspace, a brand, a subscription, and believable dummy
+data on every pillar, with named competitors. It is done by **extending the existing seed
+commands with a profile**, never by writing a new seeder. Worked examples: Frisian Flag Indonesia
+(FMCG, English copy) and Sekolah Rakyat in Narasvara (government programme, Indonesian copy).
+
+**Before you start, read** [`references/commands.md`](references/commands.md) (every command and its
+guards), [`references/profile-files.md`](references/profile-files.md) (which files a new profile
+touches), and [`references/pitfalls.md`](references/pitfalls.md) (failures already hit, with fixes).
+
+## Ground rules (do not trade these away)
+
+- **Local and staging only.** Every path must refuse production: the profile goes in
+  `RadarShowcaseProfile::NOT_IN_PRODUCTION`, the data-service profile sets `STAGING_ONLY = True`.
+- **Touch only the target brand.** Every seed is allowlisted and writes rows it can find again by a
+  marker; re-runs replace only those rows. Never delete what the seed did not write.
+- **Dry run before every staging write.** Read the plan: brand id, workspace, host, row counts.
+- **No regressions.** The frndGlow cast, every earlier showcase profile and the Telkomsel Radar
+  profiles must behave exactly as before. Prove it (see Verify).
+- **Publish never sends.** Demo connections are `source = fivetran`, so Zernio has no channel to post
+  to. Check `SocialPostService::channels($brand)` returns 0.
+- **Credentials:** never write them to a file or a command line. Pipe them over stdin into an
+  environment variable for one command. If a user pastes one into chat, use it and tell them to rotate it.
+- **The frndOS workflow still applies** (scope → implementation → delivery checkpoints, branch
+  `feature/vc-<slug>`, PRs to `develop` / `development`). Staging gets code only via the normal
+  "Promote develop → staging"; it is not your merge.
+
+## Phase 1 — Scope (ask once, decide the rest)
+
+Ask the user only for what you cannot decide:
+
+| Ask | Why |
+|---|---|
+| Workspace and brand name (does it exist on staging yet?) | The seed needs ids; creation is Phase 2 |
+| Pillars to demo (Insight, Radar, Publish, Research) | Publish and Research are extra steps |
+| Competitors, and **why** those competitors | The "why" becomes the story the data tells |
+| Copy language | Every text pool is written in it |
+| Real vs fictional facts about real entities | If real: cite real outlets and links; social authors stay fictional; never invent a quote from a real person |
+| Publish and Research depth | Defaults below |
+
+Decide yourself: industry (a `MarketIndustryKey` slug), images (generated, one prompt per item,
+no logos), counts (defaults: 20 Publish posts at mixed statuses, 3 studies, 3 personas).
+For "real" facts, run a dated news search and keep the URLs; they become Radar stories and
+Research evidence.
+
+## Phase 2 — Workspace, brand, subscription (staging)
+
+The team usually creates the workspace in the UI. Then, as a workspace member, use the **app's own
+services** (never raw inserts, so labels, permissions and logs come along):
+
+```php
+// php artisan tinker on staging (inside the api app dir)
+$u = App\Models\User::where('email', '<member email>')->firstOrFail();
+$u->current_workspace_id = '<workspace id>'; Auth::login($u);
+app(App\Services\Brand\BrandProvisioningService::class)->create($u, '<Brand name>', ['website' => 'https://…']);
+```
+
+`BrandProvisioningService` refuses government workspaces (`WorkspaceProfile::isGovernment`); check
+first. Subscription: `SubscriptionService::changePlanByAdmin($workspace, $plan, $admin)` — it cancels a
+trial and activates the plan for one billing cycle, comped (no charge, `auto_renew = false`).
+Plans by `slug` (`starter`, `team`, `pro`, …).
+
+## Phase 3 — Build the profile (code)
+
+Follow [`references/profile-files.md`](references/profile-files.md). In short, one profile key
+(`<profile>`, e.g. `sekolah_rakyat`) across:
+
+1. **data-service** `profiles/<profile>.py` — the marts (owned, paid, earned, ATL, campaigns, KPIs, AI summaries).
+2. **api Insight profile** `database/seeders/demo-brand/<profile>.php` (+ `.signals.php`, `.extras.php`).
+3. **Competitor cast** `CompetitorDemoCast::<Case>` with its own id tag + `<Name>CompetitorCast` class.
+4. **Radar profile** across `RadarShowcaseProfile`, Listening, Discovery, Market, StoryTexts, Roll, `media.php`.
+5. **Publish + Research** data in `.extras.php` (`publish`, `research` keys); the steps already exist.
+6. **Images** — one prompt per file in `scripts/<slug>-showcase/prompts.json`, generated with the copied generator.
+
+Keep campaigns, pillars and the account handle in lockstep between the data-service and api
+profiles. Generalise any "only Frisian Flag" branch you meet instead of adding a second special case.
+
+## Phase 4 — Verify locally, end to end
+
+Run the same order as staging (Phase 5) against local Postgres + local ClickHouse, with a local copy
+of the brand. Then:
+
+```bash
+php scripts/demo-showcase-check-guard.php            # production refusal, cast id namespaces
+php scripts/demo-showcase-check-tabs.php <brand> "<a campaign name>" --with-publish-research
+php scripts/radar-showcase/check.php                 # Radar's own invariants
+# regression: frndGlow competitor plan identical to the base branch
+php artisan demo-day:seed-competitor --dry-run > after.txt   # compare with the same on develop
+# idempotency: run --step=publish --step=research twice; counts must not grow
+```
+
+Every check passing is the bar. A check that fails for an unrelated brand (e.g. a stale daily roll)
+is reported, not hidden.
+
+## Phase 5 — Staging run (after merge and promotion)
+
+Order matters; each later step reads the earlier one. Full commands in
+[`references/commands.md`](references/commands.md).
+
+1. **ClickHouse marts** (data-service) — needs a ClickHouse user that can write; the serving user is refused.
+2. **`demo-brand:seed`** — all steps except `listening` (Social Listening is Radar's), including `publish`, `research`, then `labels`, `playbook`.
+3. **`demo-day:seed-competitor --cast=<profile>`** — needs the competitor ClickHouse databases visible to the user it runs as.
+4. **Staging `.env`** (back it up first): `RADAR_SHOWCASE_TARGETS`, `COMPETITOR_ALLOWLIST_BRAND_IDS`, `COMPETITOR_OWN_WEBSITES`; then `config:cache`.
+5. **`radar:showcase --brand=<id>`** plan, then `--apply --confirm=<ID>`; later days `--skip-base`.
+6. Re-run the three check scripts **on staging**.
+
+## Phase 6 — Report and hand off
+
+Tell the user: what each pillar shows (counts, the story in numbers), proof of no regression, the
+safety facts (production refused, nothing sent), every setting you changed with its backup, and
+what keeps the demo alive: the daily Radar roll until `RadarShowcaseRoll::LAST_DAY`
+(`RADAR_SHOWCASE_DAILY=true` schedules it), the subscription end date, re-running `publish` before a
+demo so Scheduled posts are in the future, and credentials to rotate.
