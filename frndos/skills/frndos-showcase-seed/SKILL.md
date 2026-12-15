@@ -1,6 +1,6 @@
 ---
 name: frndos-showcase-seed
-description: Stand up a client showcase on frndOS staging — workspace, brand, subscription, and dummy data on every pillar (Insight, Radar, Publish, Research) with competitors — by extending the seeders.
+description: Stand up a client showcase on frndOS staging — new workspace, brand, Brand IQ, subscription, invites, and dummy data on every pillar with competitors — by extending the seeders.
 ---
 
 # frndOS showcase seed
@@ -11,7 +11,8 @@ commands with a profile**, never by writing a new seeder. Worked examples: Frisi
 (FMCG, English copy) and Sekolah Rakyat in Narasvara (government programme, Indonesian copy).
 
 **Before you start, read** [`references/commands.md`](references/commands.md) (every command and its
-guards), [`references/profile-files.md`](references/profile-files.md) (which files a new profile
+guards), [`references/new-workspace.md`](references/new-workspace.md) (a client with nothing on
+staging yet), [`references/profile-files.md`](references/profile-files.md) (which files a new profile
 touches), and [`references/pitfalls.md`](references/pitfalls.md) (failures already hit, with fixes).
 
 ## Ground rules (do not trade these away)
@@ -41,6 +42,7 @@ Ask the user only for what you cannot decide:
 | Ask | Why |
 |---|---|
 | Workspace and brand name (does it exist on staging yet?) | The seed needs ids; creation is Phase 2 |
+| If new: the owner's registered staging email, and teammates to invite (optional) | Phase 2 creates them with that owner |
 | Pillars to demo (Insight, Radar, Publish, Research) | Publish and Research are extra steps |
 | Competitors, and **why** those competitors | The "why" becomes the story the data tells |
 | Copy language | Every text pool is written in it |
@@ -52,22 +54,23 @@ no logos), counts (defaults: 20 Publish posts at mixed statuses, 3 studies, 3 pe
 For "real" facts, run a dated news search and keep the URLs; they become Radar stories and
 Research evidence.
 
-## Phase 2 — Workspace, brand, subscription (staging)
+## Phase 2 — Workspace, brand, subscription, team (staging)
 
-The team usually creates the workspace in the UI. Then, as a workspace member, use the **app's own
-services** (never raw inserts, so labels, permissions and logs come along):
+**New client (nothing exists yet):** ask only for **the email of a registered staging account**; that
+person becomes the workspace owner. Then follow [`references/new-workspace.md`](references/new-workspace.md):
 
-```php
-// php artisan tinker on staging (inside the api app dir)
-$u = App\Models\User::where('email', '<member email>')->firstOrFail();
-$u->current_workspace_id = '<workspace id>'; Auth::login($u);
-app(App\Services\Brand\BrandProvisioningService::class)->create($u, '<Brand name>', ['website' => 'https://…']);
-```
+1. check the account exists (if not, they register first; never create users);
+2. create the workspace with `CreateWorkspaceAction` (owner role, credits, onboarding trial);
+3. subscription with `SubscriptionService::changePlanByAdmin` (comped, one cycle);
+4. create the brand as the owner with `BrandProvisioningService`;
+5. set up Brand IQ: the profile's `dna` + `brandbook` steps for a showcase, or the website smart-creation flow for a real brand;
+6. optionally invite teammates with `WorkspaceInviteService` (sends email: confirm the list first).
 
-`BrandProvisioningService` refuses government workspaces (`WorkspaceProfile::isGovernment`); check
-first. Subscription: `SubscriptionService::changePlanByAdmin($workspace, $plan, $admin)` — it cancels a
-trial and activates the plan for one billing cycle, comped (no charge, `auto_renew = false`).
-Plans by `slug` (`starter`, `team`, `pro`, …).
+**Workspace already exists** (the team made it in the UI): skip to step 3 with an existing member as
+the acting user. `BrandProvisioningService` refuses government workspaces; check first.
+
+Always use the app's own services, never raw inserts, so roles, permissions, credits and logs match
+what the UI would have produced.
 
 ## Phase 3 — Build the profile (code)
 

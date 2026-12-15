@@ -10,7 +10,7 @@ Skills + agents specific to the frndOS product family (api, web, ai-service, dat
 | [`tiktok-social-analyzer`](./skills/tiktok-social-analyzer) | TikTok social-data analysis primitives — content, engagement, trends. |
 | [`pr-feedback`](./skills/pr-feedback) | Address and resolve PR review feedback — find threads, classify findings, fix or reply, resolve via GitHub GraphQL, know when NOT to re-request review. |
 | [`tech-lead`](./skills/tech-lead) | Orchestrator playbook — plan tasks with completion criteria, delegate independent work to parallel subagents on a pinned model tier, verify results, report only what is proven. |
-| [`frndos-showcase-seed`](./skills/frndos-showcase-seed) | Stand up a client showcase on staging — workspace, brand, subscription, and dummy data on Insight, Radar, Publish and Research with competitors — by extending the seed commands. |
+| [`frndos-showcase-seed`](./skills/frndos-showcase-seed) | Stand up a client showcase on staging — new workspace (owner by email), brand, Brand IQ, subscription, invites, and dummy data on Insight, Radar, Publish and Research with competitors — by extending the seed commands. |
 
 ## Agents
 
