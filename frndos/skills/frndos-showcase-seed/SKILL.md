@@ -25,6 +25,9 @@ touches), and [`references/pitfalls.md`](references/pitfalls.md) (failures alrea
   profiles must behave exactly as before. Prove it (see Verify).
 - **Publish never sends.** Demo connections are `source = fivetran`, so Zernio has no channel to post
   to. Check `SocialPostService::channels($brand)` returns 0.
+- **Images are paid by the Alva treg team (`alva-2`), never a personal account.** Every generation
+  call runs with `--org alva-2`; check `treg org ls` shows you in it before spending. Not a member?
+  Ask an Alva treg admin to invite you (`treg org invite`); do not fall back to your own team.
 - **Credentials:** never write them to a file or a command line. Pipe them over stdin into an
   environment variable for one command. If a user pastes one into chat, use it and tell them to rotate it.
 - **The frndOS workflow still applies** (scope → implementation → delivery checkpoints, branch
@@ -76,7 +79,9 @@ Follow [`references/profile-files.md`](references/profile-files.md). In short, o
 3. **Competitor cast** `CompetitorDemoCast::<Case>` with its own id tag + `<Name>CompetitorCast` class.
 4. **Radar profile** across `RadarShowcaseProfile`, Listening, Discovery, Market, StoryTexts, Roll, `media.php`.
 5. **Publish + Research** data in `.extras.php` (`publish`, `research` keys); the steps already exist.
-6. **Images** — one prompt per file in `scripts/<slug>-showcase/prompts.json`, generated with the copied generator.
+6. **Images** — one prompt per file in `scripts/<slug>-showcase/prompts.json`, generated with the copied
+   generator through the Alva treg team (`TREG_ORG=alva-2`, see commands.md). Commit them under
+   `public/`; the api serves them, so no shared bucket is written.
 
 Keep campaigns, pillars and the account handle in lockstep between the data-service and api
 profiles. Generalise any "only Frisian Flag" branch you meet instead of adding a second special case.

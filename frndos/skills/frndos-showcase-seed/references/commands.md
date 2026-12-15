@@ -109,10 +109,21 @@ $plan = App\Models\SubscriptionPlan::where('slug', 'starter')->firstOrFail();
 app(App\Services\SubscriptionService::class)->changePlanByAdmin($ws, $plan, $u);   // one comped cycle
 ```
 
-## Image generation
+## Image generation (treg, Alva team)
 
-Copy `scripts/frisian-flag-showcase/generate-images.sh` to `scripts/<slug>-showcase/`, write
-`prompts.json` (`style`, `competitor_style`, `images: {path: prompt}`; prefix `@competitor ` for
-unbranded competitor scenes). It skips existing files; `--only <substring>` limits; run several
-`--only` groups in parallel. treg, GPT Image 2.5 low quality, about USD 0.004 per image; check
-`treg balance` first and ask before spending.
+Every image is generated through **treg under the Alva team, `alva-2`** (display name "Alva"). It
+is the team's spend and the team's archive, not a personal account's.
+
+```bash
+treg org ls                         # you must be listed in alva-2; if not, ask an Alva treg admin to invite you
+treg --org alva-2 balance           # check before spending; ask the user before a large batch
+```
+
+Copy `scripts/frisian-flag-showcase/generate-images.sh` to `scripts/<slug>-showcase/` and pin the
+team on its treg call: `treg --org "${TREG_ORG:-alva-2}" --json call reapi.image-gen.gpt-image-2-5 …`
+(the generator in the frndOS api repo predates this pin and uses the active team; check
+`treg org ls` shows `alva-2` as active, or add the flag). Write `prompts.json` (`style`,
+`competitor_style`, `images: {path: prompt}`; prefix `@competitor ` for unbranded competitor
+scenes). It skips existing files; `--only <substring>` limits; run several `--only` groups in
+parallel. GPT Image 2.5, quality low, about USD 0.004 per image (79 images ≈ USD 0.33).
+Never use a personal treg team or another image provider for showcase images.
